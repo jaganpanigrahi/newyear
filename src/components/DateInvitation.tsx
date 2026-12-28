@@ -25,11 +25,14 @@ export function DateInvitation({
   onInViewChange,
 }: DateInvitationProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
+  const noBtnRef = useRef<HTMLButtonElement | null>(null);
   const fireworksRef = useRef<FireworksHandle | null>(null);
   const [passwordInput, setPasswordInput] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [passwordError, setPasswordError] = useState(false);
   const [shakeKey, setShakeKey] = useState(0);
+  const [noAttempts, setNoAttempts] = useState(0);
+  const [noOffset, setNoOffset] = useState({ x: 0, y: 0, rotate: 0 });
 
   useEffect(() => {
     const el = sectionRef.current;
@@ -54,12 +57,67 @@ export function DateInvitation({
     }, 950);
   };
 
-  const handleThinking = () => {
-    onRespond('thinking');
+  const handleReplay = () => {
+    setNoAttempts(0);
+    setNoOffset({ x: 0, y: 0, rotate: 0 });
+    onRespond(null);
   };
 
-  const handleReplay = () => {
-    onRespond(null);
+  const NO_BUTTON_LABELS = [
+    'No 🙈',
+    'Nice try! 😜',
+    'Too slow! 💨',
+    'Catch me! ✨',
+    'Wrong button! 😂',
+    'Are you sure? 🥺',
+    'Click YES! ❤️',
+    'Hehe, nope! 🤭',
+    'Unclickable! 💖',
+  ];
+
+  const dodgeNoButton = () => {
+    setNoAttempts((prev) => prev + 1);
+
+    const btn = noBtnRef.current;
+    if (!btn) {
+      setNoOffset((prev) => ({
+        x: prev.x > 0 ? -120 : 120,
+        y: prev.y > 0 ? -60 : 60,
+        rotate: (Math.random() - 0.5) * 16,
+      }));
+      return;
+    }
+
+    const rect = btn.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+
+    const originCenterX = rect.left + rect.width / 2 - noOffset.x;
+    const originCenterY = rect.top + rect.height / 2 - noOffset.y;
+
+    const padX = Math.min(24, vw * 0.05);
+    const minX = Math.max(-220, padX + rect.width / 2 - originCenterX);
+    const maxX = Math.min(220, vw - padX - rect.width / 2 - originCenterX);
+    const minY = Math.max(-130, 72 + rect.height / 2 - originCenterY);
+    const maxY = Math.min(130, vh - 36 - rect.height / 2 - originCenterY);
+
+    let nextX = noOffset.x;
+    let nextY = noOffset.y;
+
+    for (let i = 0; i < 8; i++) {
+      const candidateX = minX + Math.random() * Math.max(10, maxX - minX);
+      const candidateY = minY + Math.random() * Math.max(10, maxY - minY);
+      const dist = Math.hypot(candidateX - noOffset.x, candidateY - noOffset.y);
+      nextX = candidateX;
+      nextY = candidateY;
+      if (dist >= 85) break;
+    }
+
+    setNoOffset({
+      x: Math.round(nextX),
+      y: Math.round(nextY),
+      rotate: Math.round((Math.random() - 0.5) * 18),
+    });
   };
 
   const handleUnlockSubmit = (e: React.FormEvent) => {
@@ -276,30 +334,83 @@ export function DateInvitation({
                 </motion.p>
               </div>
 
-              {/* Completely honest, non-manipulative buttons side by side */}
+              {/* Playful invitation buttons */}
               <motion.div
                 initial={{ opacity: 0, y: 14 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: 0.38, duration: 0.5 }}
-                className="mt-11 flex flex-col items-center justify-center gap-4 sm:flex-row"
+                className="relative mt-11 flex flex-col items-center justify-center gap-4 sm:flex-row sm:flex-wrap"
               >
-                <button
+                <motion.button
                   type="button"
                   onClick={handleYes}
+                  animate={{
+                    scale: Math.min(1 + noAttempts * 0.035, 1.18),
+                  }}
+                  transition={{ type: 'spring', stiffness: 320, damping: 20 }}
                   className="btn-champagne inline-flex w-full max-w-[240px] items-center justify-center gap-2 rounded-full px-8 py-4 text-base font-bold tracking-wide sm:w-auto sm:px-10"
                 >
                   <span>YES! ❤️</span>
-                </button>
+                </motion.button>
 
-                <button
+                <motion.button
+                  ref={noBtnRef}
                   type="button"
-                  onClick={handleThinking}
-                  className="btn-glass inline-flex w-full max-w-[240px] items-center justify-center gap-2 rounded-full px-8 py-4 text-base font-medium tracking-wide text-[#E9D5FF] sm:w-auto sm:px-9"
+                  onPointerEnter={(e) => {
+                    if (e.pointerType === 'mouse') dodgeNoButton();
+                  }}
+                  onPointerDown={(e) => {
+                    if (e.pointerType !== 'mouse') {
+                      e.preventDefault();
+                      dodgeNoButton();
+                    }
+                  }}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    dodgeNoButton();
+                  }}
+                  animate={{
+                    x: noOffset.x,
+                    y: noOffset.y,
+                    rotate: noOffset.rotate,
+                  }}
+                  transition={{
+                    type: 'spring',
+                    stiffness: 420,
+                    damping: 22,
+                    mass: 0.7,
+                  }}
+                  className="btn-glass relative z-40 inline-flex w-full max-w-[240px] select-none items-center justify-center gap-2 rounded-full border-rose-petal/35 bg-white/[0.06] px-7 py-4 text-base font-medium tracking-wide text-rose-petal shadow-[0_0_24px_-6px_rgba(244,114,182,0.35)] hover:border-champagne-glow/50 sm:w-auto sm:px-8"
                 >
-                  <span>Let Me Think 😊</span>
-                </button>
+                  <span>
+                    {noAttempts === 0
+                      ? NO_BUTTON_LABELS[0]
+                      : NO_BUTTON_LABELS[
+                          1 + ((noAttempts - 1) % (NO_BUTTON_LABELS.length - 1))
+                        ]}
+                  </span>
+                </motion.button>
               </motion.div>
+
+              <AnimatePresence>
+                {noAttempts > 0 && (
+                  <motion.p
+                    key={noAttempts <= 2 ? 'tease-1' : noAttempts <= 5 ? 'tease-2' : 'tease-3'}
+                    initial={{ opacity: 0, y: 8, scale: 0.95 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.3 }}
+                    className="mt-5 font-script text-xl text-champagne-glow/95 drop-shadow-[0_2px_12px_rgba(253,230,138,0.3)] sm:text-2xl"
+                  >
+                    {noAttempts <= 2
+                      ? 'Haha, that button is a little shy! 🙈'
+                      : noAttempts <= 5
+                        ? "Plot twist: the 'No' button ran away! 🏃‍♀️💨"
+                        : "Okay, it's officially unclickable—YES is waiting right there! 😉❤️"}
+                  </motion.p>
+                )}
+              </AnimatePresence>
             </motion.div>
           )}
 

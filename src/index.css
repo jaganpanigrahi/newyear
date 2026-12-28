@@ -200,6 +200,26 @@ body {
   50% { transform: scaleY(1); }
 }
 
+@keyframes shimmerSweep {
+  0% { transform: translateX(-140%) skewX(-18deg); }
+  55%, 100% { transform: translateX(240%) skewX(-18deg); }
+}
+
+.btn-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.48) 50%,
+    transparent 100%
+  );
+  animation: shimmerSweep 3.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
 .eq-bar-1 { animation: eqBounce 0.9s ease-in-out infinite; }
 .eq-bar-2 { animation: eqBounce 0.72s ease-in-out 0.16s infinite; }
 .eq-bar-3 { animation: eqBounce 0.84s ease-in-out 0.32s infinite; }

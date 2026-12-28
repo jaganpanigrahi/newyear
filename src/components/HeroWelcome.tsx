@@ -1,7 +1,7 @@
-import { motion } from 'framer-motion';
-import { ChevronDown } from 'lucide-react';
+import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
+import { ChevronDown, Heart, Sparkles, Volume2 } from 'lucide-react';
 import { useState } from 'react';
-import { RECIPIENT_NAME } from '../data/content';
+import { HER_PHOTOS, RECIPIENT_NAME, TARGET_NEW_YEAR } from '../data/content';
 
 interface HeroWelcomeProps {
   hasEntered: boolean;
@@ -16,16 +16,44 @@ interface BurstDot {
   color: string;
 }
 
+const FLOATING_SPARKLES = [
+  { id: 1, left: '6%', top: '18%', size: 6, delay: 0, duration: 6.5, color: '#FDE68A' },
+  { id: 2, left: '90%', top: '16%', size: 8, delay: 1.1, duration: 7.2, color: '#F9A8D4' },
+  { id: 3, left: '14%', top: '76%', size: 5, delay: 0.6, duration: 8.1, color: '#E9D5FF' },
+  { id: 4, left: '84%', top: '78%', size: 7, delay: 1.8, duration: 6.8, color: '#FDE68A' },
+  { id: 5, left: '42%', top: '10%', size: 5, delay: 2.2, duration: 7.5, color: '#F472B6' },
+  { id: 6, left: '54%', top: '86%', size: 6, delay: 0.4, duration: 8.4, color: '#FFF9E6' },
+  { id: 7, left: '4%', top: '50%', size: 7, delay: 1.5, duration: 7.9, color: '#F9A8D4' },
+  { id: 8, left: '94%', top: '48%', size: 5, delay: 2.6, duration: 6.9, color: '#E9D5FF' },
+];
+
 export function HeroWelcome({ hasEntered, onEnter }: HeroWelcomeProps) {
   const [bursting, setBursting] = useState(false);
   const [burstDots, setBurstDots] = useState<BurstDot[]>([]);
+  const [activeCard, setActiveCard] = useState<number>(1);
+
+  const mouseX = useMotionValue(0);
+  const mouseY = useMotionValue(0);
+  const smoothX = useSpring(mouseX, { stiffness: 65, damping: 20 });
+  const smoothY = useSpring(mouseY, { stiffness: 65, damping: 20 });
+  const glowShiftX = useTransform(smoothX, [-0.5, 0.5], [-28, 28]);
+  const glowShiftY = useTransform(smoothY, [-0.5, 0.5], [-20, 20]);
+  const stackShiftX = useTransform(smoothX, [-0.5, 0.5], [10, -10]);
+  const stackShiftY = useTransform(smoothY, [-0.5, 0.5], [8, -8]);
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType !== 'mouse') return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    mouseX.set((e.clientX - rect.left) / rect.width - 0.5);
+    mouseY.set((e.clientY - rect.top) / rect.height - 0.5);
+  };
 
   const handleOpen = () => {
     if (!bursting) {
       const colors = ['#FDE68A', '#F9A8D4', '#F472B6', '#E9D5FF', '#FFF9F5'];
-      const dots = Array.from({ length: 30 }, (_, i) => {
-        const angle = (Math.PI * 2 * i) / 30 + (Math.random() - 0.5) * 0.25;
-        const dist = 110 + Math.random() * 190;
+      const dots = Array.from({ length: 36 }, (_, i) => {
+        const angle = (Math.PI * 2 * i) / 36 + (Math.random() - 0.5) * 0.25;
+        const dist = 120 + Math.random() * 210;
         return {
           id: i,
           x: Math.cos(angle) * dist,
@@ -44,134 +72,228 @@ export function HeroWelcome({ hasEntered, onEnter }: HeroWelcomeProps) {
     onEnter();
   };
 
+  // Pick up to 3 featured portraits for the floating keepsake fan
+  const featuredPhotos = HER_PHOTOS.slice(0, 3);
+
   return (
     <section
       id="welcome"
-      className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden px-5 py-20 text-center"
+      onPointerMove={handlePointerMove}
+      className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden px-5 py-16 sm:px-8 lg:px-12"
     >
-      {/* Layered aurora nebula glows */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-28 left-1/2 h-[540px] w-[780px] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(244,114,182,0.22)_0%,rgba(192,132,252,0.14)_42%,transparent_72%)] blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-[-120px] right-[6%] h-[420px] w-[520px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(253,230,138,0.16)_0%,rgba(244,114,182,0.09)_50%,transparent_74%)] blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-[4%] top-[28%] h-[320px] w-[380px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(192,132,252,0.18)_0%,transparent_70%)] blur-3xl"
-      />
-
-      {/* Delicate celestial crescent & ring emblem */}
+      {/* Interactive parallax aurora nebula glows */}
       <motion.div
         aria-hidden="true"
-        initial={{ opacity: 0, scale: 0.85, y: -12 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ duration: 1.15, ease: [0.22, 1, 0.36, 1] }}
-        className="pointer-events-none relative mb-8 flex h-24 w-24 items-center justify-center"
+        style={{ x: glowShiftX, y: glowShiftY }}
+        className="pointer-events-none absolute inset-0"
       >
-        <div className="absolute inset-0 rounded-full border border-champagne-glow/20 shadow-[0_0_48px_rgba(253,230,138,0.18)]" />
-        <div className="absolute inset-2.5 rounded-full border border-dashed border-rose-petal/25 animate-[spin_36s_linear_infinite]" />
-        <svg viewBox="0 0 64 64" className="h-12 w-12 drop-shadow-[0_0_16px_rgba(253,230,138,0.55)]">
-          <defs>
-            <linearGradient id="moonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#FFF9E6" />
-              <stop offset="52%" stopColor="#FDE68A" />
-              <stop offset="100%" stopColor="#F9A8D4" />
-            </linearGradient>
-          </defs>
-          <path
-            d="M41.5 14.5C32.2 15.8 25 23.8 25 33.5c0 10.6 8.6 19.2 19.2 19.2 2.4 0 4.7-.4 6.8-1.2-3.5 4.4-9 7.2-15.2 7.2-10.7 0-19.3-8.6-19.3-19.3 0-10.3 8.1-18.7 18.3-19.2 2.4-.1 4.6.2 6.7.9Z"
-            fill="url(#moonGrad)"
-          />
-          <circle cx="44" cy="21" r="2.2" fill="#FFF9E6" className="animate-twinkle-soft" />
-          <circle cx="49.5" cy="30" r="1.4" fill="#F9A8D4" className="animate-twinkle-soft" />
-          <circle cx="38" cy="27.5" r="1.1" fill="#FDE68A" className="animate-twinkle-soft" />
-        </svg>
+        <div className="absolute -top-32 left-1/3 h-[580px] w-[820px] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(244,114,182,0.24)_0%,rgba(192,132,252,0.16)_42%,transparent_72%)] blur-3xl" />
+        <div className="absolute bottom-[-130px] right-[5%] h-[500px] w-[620px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(253,230,138,0.18)_0%,rgba(244,114,182,0.12)_48%,transparent_74%)] blur-3xl" />
+        <div className="absolute left-[2%] top-[30%] h-[360px] w-[420px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(192,132,252,0.18)_0%,transparent_70%)] blur-3xl" />
       </motion.div>
 
-      {/* Subtle handwritten dedication eyebrow */}
-      <motion.p
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.25, duration: 0.8 }}
-        className="mb-3 font-script text-2xl tracking-wide text-champagne-glow/90 sm:text-3xl"
+      {/* Subtle oversized background year watermark */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden select-none"
       >
-        For {RECIPIENT_NAME}, just before midnight
-      </motion.p>
-
-      {/* Exact verbatim heading reveal */}
-      <motion.h1
-        initial={{ opacity: 0, y: 20, filter: 'blur(6px)' }}
-        animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-        transition={{ delay: 0.45, duration: 1.0, ease: [0.22, 1, 0.36, 1] }}
-        className="font-display text-[clamp(3.3rem,10vw,6.8rem)] font-semibold leading-[0.98] tracking-[-0.02em] text-[#FDF8FC] drop-shadow-[0_10px_40px_rgba(244,114,182,0.28)]"
-      >
-        <span className="gradient-text-romantic">Hey You!</span>{' '}
-        <span className="inline-block animate-heartbeat-soft align-middle text-[0.76em] drop-shadow-[0_0_22px_rgba(251,113,133,0.75)]">
-          ❤️
+        <span className="font-display text-[clamp(9rem,28vw,22rem)] font-bold tracking-tighter text-white/[0.022]">
+          {TARGET_NEW_YEAR}
         </span>
-      </motion.h1>
+      </div>
 
-      {/* Smooth follow-up verbatim line */}
-      <motion.p
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.9, duration: 0.95, ease: [0.22, 1, 0.36, 1] }}
-        className="mt-6 max-w-xl text-balance text-base font-light leading-relaxed text-[#F4E8F8]/85 sm:text-lg md:text-[1.22rem]"
-      >
-        Before this year begins, I have something special planned for you...
-      </motion.p>
-
-      {/* Animated glowing CTA with radial spark burst */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.92, y: 14 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ delay: 1.32, duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
-        className="relative mt-11 inline-flex items-center justify-center"
-      >
-        {/* Outer gentle breathing halo */}
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute -inset-2 rounded-full bg-gradient-to-r from-rose-silk/35 via-lavender-dream/25 to-champagne-glow/35 blur-lg animate-pulse"
-        />
-
-        {/* Radial click burst sparks */}
-        {burstDots.map((dot) => (
+      {/* Floating luminous stardust bokeh */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        {FLOATING_SPARKLES.map((sp) => (
           <motion.span
-            key={dot.id}
-            aria-hidden="true"
-            initial={{ x: 0, y: 0, opacity: 1, scale: 1 }}
-            animate={{ x: dot.x, y: dot.y, opacity: 0, scale: 0.15 }}
-            transition={{ duration: 0.92, ease: [0.16, 1, 0.3, 1] }}
-            className="pointer-events-none absolute rounded-full"
+            key={sp.id}
+            animate={{
+              y: [0, -20, 0],
+              opacity: [0.22, 0.85, 0.22],
+              scale: [0.9, 1.25, 0.9],
+            }}
+            transition={{
+              duration: sp.duration,
+              delay: sp.delay,
+              repeat: Infinity,
+              ease: 'easeInOut',
+            }}
+            className="absolute rounded-full"
             style={{
-              width: dot.size,
-              height: dot.size,
-              backgroundColor: dot.color,
-              boxShadow: `0 0 12px ${dot.color}`,
+              left: sp.left,
+              top: sp.top,
+              width: sp.size,
+              height: sp.size,
+              backgroundColor: sp.color,
+              boxShadow: `0 0 ${sp.size * 3}px ${sp.color}`,
             }}
           />
         ))}
+      </div>
 
-        <button
-          type="button"
-          onClick={handleOpen}
-          className="btn-champagne relative z-10 inline-flex items-center justify-center rounded-full px-8 py-4 text-sm font-semibold tracking-wide sm:px-10 sm:py-[18px] sm:text-base"
+      {/* Open editorial 2-column hero stage */}
+      <div className="relative z-10 mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-10">
+        {/* Left: Typography, personal dedication & CTA */}
+        <div className="flex flex-col items-center text-center lg:col-span-7 lg:items-start lg:text-left">
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7 }}
+            className="mb-5 inline-flex items-center gap-2 rounded-full border border-champagne-glow/35 bg-white/[0.05] px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.24em] text-champagne-glow shadow-[0_0_24px_rgba(253,230,138,0.16)] backdrop-blur-md"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>New Year&apos;s Eve · Midnight Keepsake</span>
+          </motion.div>
+
+          <motion.p
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2, duration: 0.8 }}
+            className="mb-2 font-script text-3xl tracking-wide text-rose-petal sm:text-4xl"
+          >
+            For {RECIPIENT_NAME}, just before midnight
+          </motion.p>
+
+          <motion.h1
+            initial={{ opacity: 0, y: 22, filter: 'blur(6px)' }}
+            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+            transition={{ delay: 0.38, duration: 0.95, ease: [0.22, 1, 0.36, 1] }}
+            className="font-display text-[clamp(3.6rem,10.5vw,7.2rem)] font-semibold leading-[0.94] tracking-[-0.025em] text-[#FDF8FC] drop-shadow-[0_12px_44px_rgba(244,114,182,0.32)]"
+          >
+            <span className="gradient-text-romantic">Hey You!</span>{' '}
+            <span className="inline-block animate-heartbeat-soft align-middle text-[0.74em] drop-shadow-[0_0_26px_rgba(251,113,133,0.9)]">
+              ❤️
+            </span>
+          </motion.h1>
+
+          <motion.p
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.68, duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+            className="mt-5 max-w-xl text-balance text-base font-light leading-relaxed text-[#F4E8F8]/90 sm:text-lg md:text-[1.24rem]"
+          >
+            Before this year begins, I have something special planned for you...
+          </motion.p>
+
+          {/* CTA + Audio hint */}
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.92, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+            className="mt-9 flex flex-col items-center gap-5 sm:flex-row lg:items-center"
+          >
+            <div className="relative inline-flex items-center justify-center">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-2.5 rounded-full bg-gradient-to-r from-rose-silk/45 via-lavender-dream/35 to-champagne-glow/45 blur-lg animate-pulse"
+              />
+
+              {burstDots.map((dot) => (
+                <motion.span
+                  key={dot.id}
+                  aria-hidden="true"
+                  initial={{ x: 0, y: 0, opacity: 1, scale: 1 }}
+                  animate={{ x: dot.x, y: dot.y, opacity: 0, scale: 0.15 }}
+                  transition={{ duration: 0.92, ease: [0.16, 1, 0.3, 1] }}
+                  className="pointer-events-none absolute rounded-full"
+                  style={{
+                    width: dot.size,
+                    height: dot.size,
+                    backgroundColor: dot.color,
+                    boxShadow: `0 0 12px ${dot.color}`,
+                  }}
+                />
+              ))}
+
+              <button
+                type="button"
+                onClick={handleOpen}
+                className="btn-champagne btn-sheen relative z-10 inline-flex items-center justify-center overflow-hidden rounded-full px-9 py-4 text-sm font-bold tracking-wide sm:px-11 sm:py-[18px] sm:text-base"
+              >
+                <span>Open Your Surprise ✨</span>
+              </button>
+            </div>
+
+            <span className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.18em] text-[#E9D5FF]/65">
+              <Volume2 className="h-4 w-4 text-champagne-glow/85" />
+              <span>Sound on for full magic</span>
+            </span>
+          </motion.div>
+        </div>
+
+        {/* Right: Dreamy floating Polaroid keepsake fan */}
+        <motion.div
+          style={{ x: stackShiftX, y: stackShiftY }}
+          initial={{ opacity: 0, scale: 0.92, y: 24 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={{ delay: 0.5, duration: 1.0, ease: [0.22, 1, 0.36, 1] }}
+          className="relative mx-auto flex h-[340px] w-full max-w-[340px] items-center justify-center sm:h-[410px] sm:max-w-[400px] lg:col-span-5 lg:h-[450px]"
         >
-          <span>Open Your Surprise ✨</span>
-        </button>
-      </motion.div>
+          {/* Warm glowing halo behind the photo fan */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-4 rounded-full bg-[radial-gradient(circle,rgba(244,114,182,0.34)_0%,rgba(253,230,138,0.22)_46%,transparent_72%)] blur-2xl"
+          />
 
-      <motion.p
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 1.8, duration: 1 }}
-        className="mt-6 text-xs font-medium tracking-[0.2em] uppercase text-[#E9D5FF]/55"
-      >
-        Turn your sound on for the full magic
-      </motion.p>
+          {/* Orbiting tiny heart badge */}
+          <motion.div
+            aria-hidden="true"
+            animate={{ y: [0, -8, 0] }}
+            transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
+            className="glass-panel-gold absolute -right-1 top-3 z-30 flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-champagne-glow shadow-gold sm:right-0 sm:top-4"
+          >
+            <Heart className="h-3.5 w-3.5 fill-rose-blush text-rose-blush" />
+            <span>Made for {RECIPIENT_NAME}</span>
+          </motion.div>
+
+          {featuredPhotos.map((photo, idx) => {
+            const isFront = activeCard === idx;
+            const baseTransforms = [
+              { x: -54, y: 16, rotate: -11, z: 10 },
+              { x: 0, y: -6, rotate: 2, z: 20 },
+              { x: 56, y: 20, rotate: 11, z: 12 },
+            ];
+            const pos = baseTransforms[idx] ?? baseTransforms[1];
+
+            return (
+              <motion.button
+                key={photo.id}
+                type="button"
+                onClick={() => setActiveCard(idx)}
+                onMouseEnter={() => setActiveCard(idx)}
+                aria-label={`Preview ${photo.title}`}
+                initial={{ opacity: 0, y: 30, rotate: pos.rotate * 1.3 }}
+                animate={{
+                  opacity: 1,
+                  x: isFront ? 0 : pos.x,
+                  y: isFront ? -12 : pos.y,
+                  rotate: isFront ? (idx === 0 ? -3 : idx === 2 ? 3 : 0) : pos.rotate,
+                  scale: isFront ? 1.05 : 0.92,
+                }}
+                transition={{ type: 'spring', stiffness: 240, damping: 22 }}
+                style={{ zIndex: isFront ? 28 : pos.z }}
+                className="polaroid-frame group absolute w-[190px] cursor-pointer rounded-2xl p-2.5 pb-6 text-left focus:outline-none sm:w-[225px] sm:p-3 sm:pb-7"
+              >
+                <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-midnight-900">
+                  <img
+                    src={photo.image}
+                    alt={photo.title}
+                    style={{ objectPosition: photo.objectPosition ?? '50% 35%' }}
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-midnight-950/35 via-transparent to-transparent"
+                  />
+                </div>
+                <p className="mt-2.5 text-center font-script text-lg leading-none text-parchment-ink sm:text-xl">
+                  {photo.tag} ✨
+                </p>
+              </motion.button>
+            );
+          })}
+        </motion.div>
+      </div>
 
       {/* Scroll invitation cue after entering */}
       {hasEntered && (
@@ -181,8 +303,8 @@ export function HeroWelcome({ hasEntered, onEnter }: HeroWelcomeProps) {
           animate={{ opacity: 1, y: [0, 7, 0] }}
           transition={{ opacity: { duration: 0.6 }, y: { duration: 2.1, repeat: Infinity } }}
           onClick={onEnter}
-          aria-label="Scroll to Our Little World"
-          className="mt-10 flex flex-col items-center gap-1 text-xs tracking-[0.18em] uppercase text-champagne-glow/75 hover:text-champagne-glow focus:outline-none"
+          aria-label="Scroll to Her Gallery"
+          className="relative z-10 mt-10 flex flex-col items-center gap-1 text-xs uppercase tracking-[0.18em] text-champagne-glow/75 hover:text-champagne-glow focus:outline-none"
         >
           <span>Begin the story</span>
           <ChevronDown className="h-4 w-4" />

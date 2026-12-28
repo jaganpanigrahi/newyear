@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Check, Gift, Heart, HelpCircle, RotateCcw, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import type { SurpriseStorageState } from '../types';
-import { HeartCatcherGame } from './games/HeartCatcherGame';
+import { TeddyGame } from './games/TeddyGame';
 import { MysteryGiftsGame } from './games/MysteryGiftsGame';
 import { QuizGame } from './games/QuizGame';
 
@@ -39,8 +39,8 @@ export function MiniGames({ progress, onUpdateProgress, onResetGames }: MiniGame
     },
     {
       id: 'hearts',
-      label: 'Catch the Hearts',
-      shortLabel: 'Hearts',
+      label: 'Cheer Up Teddy 🧸',
+      shortLabel: 'Teddy',
       done: progress.heartsCompleted,
       icon: Heart,
     },
@@ -182,13 +182,13 @@ export function MiniGames({ progress, onUpdateProgress, onResetGames }: MiniGame
               exit={{ opacity: 0, y: -12 }}
               transition={{ duration: 0.3 }}
             >
-              <HeartCatcherGame
+              <TeddyGame
                 bestScore={progress.heartsBestScore}
                 alreadyCompleted={progress.heartsCompleted}
-                onScoreUpdate={(score, unlocked) =>
+                onComplete={(score) =>
                   onUpdateProgress({
                     heartsBestScore: Math.max(progress.heartsBestScore, score),
-                    heartsCompleted: progress.heartsCompleted || unlocked,
+                    heartsCompleted: true,
                   })
                 }
                 onNextGame={() => setActiveTab('gifts')}
