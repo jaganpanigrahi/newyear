@@ -1,8 +1,9 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowDown, CalendarCheck2, Coffee, Eye, EyeOff, Heart, KeyRound, Lock, RotateCcw, Sparkles, Star } from 'lucide-react';
+import { ArrowDown, CalendarCheck2, Coffee, Eye, EyeOff, Heart, KeyRound, Lock, MailCheck, RotateCcw, Sparkles, Star } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { DATE_CHAPTER_PASSWORD, DATE_VIBES, RECIPIENT_NAME } from '../data/content';
-import type { DateResponse } from '../types';
+import type { DateResponse, DateVibeOption } from '../types';
+import { sendDateAcceptedEmail } from '../utils/sendDateEmail';
 import { FireworksCanvas, type FireworksHandle } from './FireworksCanvas';
 
 interface DateInvitationProps {
@@ -33,6 +34,7 @@ export function DateInvitation({
   const [shakeKey, setShakeKey] = useState(0);
   const [noAttempts, setNoAttempts] = useState(0);
   const [noOffset, setNoOffset] = useState({ x: 0, y: 0, rotate: 0 });
+  const [emailStatus, setEmailStatus] = useState<'idle' | 'sending' | 'sent'>('idle');
 
   useEffect(() => {
     const el = sectionRef.current;
@@ -47,8 +49,18 @@ export function DateInvitation({
     return () => observer.disconnect();
   }, [onInViewChange]);
 
+  const triggerDateEmail = async (vibe?: DateVibeOption | null) => {
+    setEmailStatus('sending');
+    const result = await sendDateAcceptedEmail({
+      recipientName: RECIPIENT_NAME,
+      vibe: vibe ?? null,
+    });
+    setEmailStatus(result.ok ? 'sent' : 'idle');
+  };
+
   const handleYes = () => {
     onRespond('yes');
+    void triggerDateEmail(null);
     fireworksRef.current?.launchVolley(7);
     fireworksRef.current?.releaseHearts(64);
     window.setTimeout(() => {
@@ -435,6 +447,17 @@ export function DateInvitation({
                 Okay, it&apos;s a date! Now let&apos;s make a beautiful memory together. 🥰
               </p>
 
+              {emailStatus !== 'idle' && (
+                <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-rose-petal/30 bg-rose-silk/10 px-4 py-1.5 text-xs font-medium text-rose-petal">
+                  <MailCheck className="h-3.5 w-3.5 text-champagne-glow" />
+                  <span>
+                    {emailStatus === 'sending'
+                      ? 'Sending your sweet YES note… 💌'
+                      : 'A little love note was just sent! 💌'}
+                  </span>
+                </div>
+              )}
+
               {/* Bonus sweet interactive vibe picker */}
               <div className="mt-8 border-t border-white/15 pt-7 text-left">
                 <p className="mb-3.5 text-center text-xs font-semibold uppercase tracking-[0.2em] text-champagne-glow/90">
@@ -449,6 +472,7 @@ export function DateInvitation({
                         type="button"
                         onClick={() => {
                           onSelectVibe(vibe.id);
+                          void triggerDateEmail(vibe);
                           fireworksRef.current?.burstAt(0.5, 0.35, '#FDE68A');
                         }}
                         className={`rounded-2xl border px-4 py-3 text-left transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-champagne-glow ${

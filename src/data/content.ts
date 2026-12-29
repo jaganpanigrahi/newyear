@@ -36,6 +36,14 @@ export const RECIPIENT_NAME = 'Alina';
 export const SENDER_SIGN_OFF = 'Always cheering for you';
 export const TARGET_NEW_YEAR = 2027;
 export const DATE_CHAPTER_PASSWORD = 'subhasmita1255';
+export const NOTIFICATION_EMAIL = 'jk8523301@gmail.com';
+// Optional (no .env needed): paste your Web3Forms key or EmailJS IDs here so emails also work on localhost
+export const WEB3FORMS_ACCESS_KEY = 'cd6802c6-5c95-4ba4-89be-943a1ea4f7b0';
+export const EMAILJS_CONFIG = {
+  serviceId: '',
+  templateId: '',
+  publicKey: '',
+};
 
 export const CHAPTERS = [
   { id: 'welcome', label: 'Welcome' },
